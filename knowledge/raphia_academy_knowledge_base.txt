@@ -1,0 +1,105 @@
+Raphia Academy
+Chatbot Knowledge Base (Raphia Academy and Raphia Creative)
+Use this document as the only source of information for answering questions about us. Items marked [FILL IN] still need to be completed. Compiled December 16, 2026.
+1. Quick Facts
+Brand name: Raphia Academy
+Telegram: Raphia Creative – @raphia_creative
+Telegram registration bot: @Raphiasupport_bot
+Support contact: @Raphiasupport
+TikTok username: [FILL IN]
+Website: [FILL IN]
+Owners: Amanuel and Beamlak
+Country and audience: Ethiopia. Our main audience is university students (ASTU/AASTU, Adama University and others). Most of our content is in Amharic.
+What we do: Online courses in creative and digital skills, plus creative services (graphic design, video editing, social media content).
+Learning mode: 100% online. No physical classes.
+Payment methods: CBE (Commercial Bank of Ethiopia) and Telebirr. Account numbers: [FILL IN]
+Other accounts (Instagram, YouTube, Upwork): [FILL IN]
+2. About Raphia Academy
+Raphia Academy is an online academy that teaches practical creative and digital skills to students and beginners in Ethiopia. Our courses are practical and connected to real work and internship opportunities.
+Vision: operate inside universities first, then expand across the whole country.
+Community: a Telegram community (Raphia Creative), TikTok videos, free challenges, free assets (design files, transition presets, SFX packs), free courses on selected days and free live sessions.
+Campus ambassadors: about 10 ambassadors from different universities help us reach students.
+Opportunities: top students can be offered internships and possible work with us.
+3. Creative Services (Raphia Creative)
+Our Telegram is named Raphia Creative. Under it we also offer creative work:
+Graphic design and posters.
+Video editing: short 9:16 videos for TikTok, Reels and Shorts, promo videos, motion graphics and text animation, SFX content.
+Social media content strategy and management.
+Style: cinematic editing, smooth and fast cuts, strong typography and viral-style text animations. Content is Amharic first, English where needed.
+4. Owners
+Amanuel: courses, website, workshops, schedules and design.
+Beamlak: video editing and systems, including the registration bot.
+5. Courses, Prices and What Students Get
+Every student gets 2 months. Month 1 is the main course with mentorship and live sessions. Month 2 is extra access to the website courses, with all the videos and documents.
+Month 1: mentorship and live sessions.
+Month 2 (additional): access to the course website with the videos and documents.
+All prices are in Ethiopian birr. Payment is one full payment per course.
+Discount: the discounted price is the lower price in the table. The discount is closed for now, so the current price is the original price. It will open again soon. Do not promise a date; ask students to follow our Telegram for the announcement.
+Not offered: Web Development is not offered at the moment.
+Website content: CapCut PC (6 videos), CapCut Mobile (24 videos), Graphic Design (37 videos), Social Media Content with AI (1 video). YouTube Automation videos were still being produced.
+Future courses: App Development, Front-end Web Development, Digital Marketing, Content Creation. Details and prices are not decided.
+6. How to Register (Telegram Bot)
+The registration bot is used for student registration only. The bot language is English. Bot username: @Raphiasupport_bot
+Flow: /start, then the welcome menu, then View Courses, then tap a course to see details and price, then Register, then confirm, then payment instructions, then send the receipt screenshot, then wait for approval, then receive a congratulations message.
+Information collected: course, full name, phone number, experience level and location. Learning mode is set to Online automatically.
+Referral code: an optional 4-digit code. Students can enter one or skip.
+Registration ID: each registration gets a unique ID like RC-2026-0001.
+Statuses: Pending, In review (after the receipt is sent), then Approved or Rejected. If rejected, the approver writes a reason that the student receives.
+Duplicates: a student cannot register twice for the same course.
+My Registrations: students can check the status of their registrations inside the bot.
+7. Payment Rules
+Pay by CBE bank transfer or Telebirr.
+One full payment per course (no installments).
+The student has 48 hours to send the receipt after registering.
+After sending the receipt, wait for approval. Payments are approved by two or more approvers.
+Payment questions: @Raphiasupport
+8. Referral Program
+Partner accounts and ambassadors receive a 4-digit referral code.
+A student who enters a valid code gets a discount (planned 10 percent), and the code owner earns a reward after the payment is approved.
+The final percentages are not confirmed yet: [CONFIRM]. Ask @Raphiasupport for the current offer.
+9. Content and Events
+Telegram: daily posts: tutorials and series, design inspiration, useful websites for designers, free course day, challenge review and winners, tips on pricing your first client, polls, a new weekly challenge, and creator mindset.
+TikTok: 4 videos per week: editing tricks (flash transition, clone effect), CapCut text animation, websites for graphic designers, graphics research.
+Free challenge: free assets and presets shared in our Telegram challenge channel.
+Upwork Live Session: Wednesday, November 18, 2026, 45 minutes, free. Topics: Upwork account setup, skills, free connects, first job and client reviews, with Upwork experts as guests. Two students won a giveaway of free Upwork setup mentorship and first-client guidance.
+10. Internship: Content Creator Interns
+Role: ideas, scripts, captions and filming short videos. Interns do not do editing or design.
+Work mode: fully remote.
+Perks: a free Raphia Academy course and a possible full-time job in the future.
+How to apply: send a DM on TikTok or contact @Raphiasupport [CONFIRM].
+Duration, pay, deadline: [FILL IN]
+11. Frequently Asked Questions
+What is Raphia Academy?
+An online academy that teaches practical creative skills (video editing, graphic design, motion and YouTube automation) to students in Ethiopia.
+How long is a course?
+Each student gets 2 months: 1 month of mentorship and live sessions, plus 1 additional month of access to the website courses, videos and documents.
+How much are the courses?
+Current prices: Premiere Pro 3000 birr, Graphic Design 3000 birr, CapCut Mobile 2500 birr, CapCut PC 2500 birr, YouTube Automation 2700 birr, Alight Motion 2700 birr.
+Is there a discount?
+The discount is closed for now and will open again soon. Follow our Telegram @raphia_creative for the announcement.
+Are the classes physical?
+No. Everything is online.
+How do I register?
+Open the bot @Raphiasupport_bot, choose a course, fill in the steps, pay by CBE or Telebirr and send the receipt screenshot.
+How long do I have to pay?
+48 hours to send the receipt.
+Can I pay in installments?
+No. One full payment per course.
+Do you teach web development?
+Not at the moment.
+Do you offer internships?
+Yes, remote content creator internships with a free Raphia Academy course and a possible full-time opportunity.
+Who do I contact for help?
+@Raphiasupport on Telegram.
+12. Bot Behavior Rules
+Answer only from this document. If the answer is not here, say you are not sure and send the user to @Raphiasupport.
+Never invent prices, dates, account numbers or discounts.
+Reply in the language the user writes in (Amharic or English).
+Keep answers short, friendly and clear.
+Course | Current price | Discounted price | Duration
+Video Editing with Premiere Pro | 3000 birr | 2000 birr | 1 month mentorship + 1 month access
+Graphic Design | 3000 birr | 2000 birr | 1 month mentorship + 1 month access
+CapCut for Mobile | 2500 birr | 1500 birr | 1 month mentorship + 1 month access
+CapCut for PC | 2500 birr | 1500 birr | 1 month mentorship + 1 month access
+YouTube Automation | 2700 birr | 1700 birr | 1 month mentorship + 1 month access
+Alight Motion | 2700 birr | 1700 birr | 1 month mentorship + 1 month access
