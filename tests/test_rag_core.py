@@ -146,6 +146,74 @@ def test_rag_answer_can_be_limited_to_selected_document(tmp_path):
     assert "First document content." not in gemini.prompt
 
 
+def test_study_agent_creates_quiz_from_selected_document(tmp_path):
+    class FakeGemini:
+        def __init__(self):
+            self.prompt = None
+
+        def embed(self, text, task_type):
+            assert "quiz" in text
+            return [1.0, 0.0]
+
+        def generate(self, prompt, scope):
+            self.prompt = prompt
+            return "Practice questions and answer key."
+
+    store = StudyStore(tmp_path / "study.sqlite3")
+    selected_document_id = store.add_document(
+        "biology.txt",
+        [{
+            "text": "Photosynthesis converts light energy into chemical energy.",
+            "page": 4,
+            "embedding": [1.0, 0.0],
+        }],
+    )
+    gemini = FakeGemini()
+
+    result = StudyRAG(store, gemini).run_study_agent(
+        "quiz",
+        "Create a quiz about photosynthesis.",
+        document_id=selected_document_id,
+    )
+
+    assert result["answer"] == "Practice questions and answer key."
+    assert result["sources"][0]["filename"] == "biology.txt"
+    assert "answer key" in gemini.prompt
+    assert "Photosynthesis converts light energy" in gemini.prompt
+
+
+def test_study_agent_checks_student_answer_using_retrieved_material(tmp_path):
+    class FakeGemini:
+        def embed(self, text, task_type):
+            return [1.0, 0.0]
+
+        def generate(self, prompt, scope):
+            assert "Evaluate the student's proposed answer" in prompt
+            assert "Question: What does photosynthesis do?" in prompt
+            assert "My answer: It creates chemical energy from light." in prompt
+            assert "Photosynthesis converts light energy into chemical energy." in prompt
+            return "Your answer is correct."
+
+    store = StudyStore(tmp_path / "study.sqlite3")
+    store.add_document(
+        "biology.txt",
+        [{
+            "text": "Photosynthesis converts light energy into chemical energy.",
+            "page": 4,
+            "embedding": [1.0, 0.0],
+        }],
+    )
+
+    result = StudyRAG(store, FakeGemini()).run_study_agent(
+        "check_answer",
+        "Question: What does photosynthesis do?\n"
+        "My answer: It creates chemical energy from light.",
+    )
+
+    assert result["answer"] == "Your answer is correct."
+    assert result["sources"][0]["page"] == 4
+
+
 def test_rag_reports_no_uploaded_sources(tmp_path):
     class FakeGemini:
         def embed(self, text, task_type):

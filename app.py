@@ -464,6 +464,56 @@ for message in messages:
                     )
                     st.write(source["text"])
 
+if scope == "student":
+    with st.expander("Study Agent — explain, summarize, quiz, or check an answer"):
+        st.caption(
+            "The agent searches your selected course material, performs the chosen "
+            "study task, and cites the supporting sources."
+        )
+        task_labels = {
+            "explain": "Explain a topic",
+            "summarize": "Summarize a topic",
+            "quiz": "Create a practice quiz",
+            "check_answer": "Check my answer",
+        }
+        with st.form("study_agent_form"):
+            agent_task = st.selectbox(
+                "Choose a study task",
+                options=list(task_labels),
+                format_func=lambda task: task_labels[task],
+            )
+            agent_request = st.text_area(
+                "Topic, or question and your answer",
+                placeholder=(
+                    "For answer checking, include both the original question "
+                    "and your answer."
+                ),
+            )
+            run_agent = st.form_submit_button(
+                "Run study agent",
+                type="primary",
+                disabled=rag is None or not student_documents,
+            )
+        if run_agent:
+            try:
+                with st.spinner("The study agent is searching your material..."):
+                    agent_result = rag.run_study_agent(
+                        agent_task,
+                        agent_request,
+                        document_id=selected_study_document_id,
+                    )
+                st.markdown(agent_result["answer"])
+                if agent_result["sources"]:
+                    with st.expander("Study-agent sources"):
+                        for source in agent_result["sources"]:
+                            location = (
+                                f" · page/slide {source['page']}" if source["page"] else ""
+                            )
+                            st.caption(f"{source['filename']}{location}")
+                            st.write(source["text"])
+            except (GeminiAPIError, ValueError) as exc:
+                st.error(str(exc))
+
 with st.expander("Create a picture with Gemini"):
     st.caption(
         "Image generation is separate from document Q&A. Some free-tier keys have "
