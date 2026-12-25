@@ -2,6 +2,10 @@
 
 A local, browser-based RAG chatbot for Raphia Academy. It uses Gemini for embeddings and answer generation, with separate retrieval for official Academy information and a student's own study materials. This is a standalone web app; it does not run as a Telegram bot.
 
+## Home page
+
+![Raphia Academy Learning Companion home page](./assets/home-page-full.png)
+
 ## What it does
 
 - Answer Academy questions from a separately indexed official knowledge base.
