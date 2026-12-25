@@ -1,5 +1,6 @@
 from rag.chunking import chunk_pages, split_text
 from rag.config import ACADEMY_KB_PATH
+from rag.gemini import EMBEDDING_BATCH_SIZE
 from rag.pipeline import StudyRAG
 from rag.parsing import extract_pages
 from rag.store import StudyStore, cosine_similarity
@@ -37,6 +38,25 @@ def test_sqlite_search_returns_most_relevant_and_delete_cascades(tmp_path):
     assert result[0]["filename"] == "notes.txt"
     assert store.delete_document(doc_id, scope="student") is True
     assert store.search([0.9, 0.1], scope="student") == []
+
+
+def test_list_documents_orders_newest_first_when_timestamps_match(tmp_path):
+    store = StudyStore(tmp_path / "study.sqlite3")
+    store.add_document(
+        "first.txt",
+        [{"text": "First document", "page": None, "embedding": [1.0, 0.0]}],
+    )
+    store.add_document(
+        "newest.txt",
+        [{"text": "Newest document", "page": None, "embedding": [1.0, 0.0]}],
+    )
+
+    documents = store.list_documents(scope="student")
+
+    assert [document["filename"] for document in documents] == [
+        "newest.txt",
+        "first.txt",
+    ]
 
 
 def test_empty_document_is_not_saved(tmp_path):
@@ -84,6 +104,48 @@ def test_rag_answer_uses_retrieved_excerpt_and_source(tmp_path):
     assert "A vector has magnitude and direction." in gemini.prompt
 
 
+def test_rag_answer_can_be_limited_to_selected_document(tmp_path):
+    class FakeGemini:
+        def __init__(self):
+            self.prompt = None
+
+        def embed(self, text, task_type):
+            return [1.0, 0.0]
+
+        def generate(self, prompt, scope):
+            self.prompt = prompt
+            return "Answer based on the selected document."
+
+    store = StudyStore(tmp_path / "study.sqlite3")
+    store.add_document(
+        "first.txt",
+        [{
+            "text": "First document content.",
+            "page": None,
+            "embedding": [1.0, 0.0],
+        }],
+    )
+    selected_document_id = store.add_document(
+        "new.txt",
+        [{
+            "text": "New document content.",
+            "page": None,
+            "embedding": [0.8, 0.6],
+        }],
+    )
+    gemini = FakeGemini()
+
+    answer = StudyRAG(store, gemini).answer(
+        "Explain this document.",
+        scope="student",
+        document_id=selected_document_id,
+    )
+
+    assert [source["filename"] for source in answer["sources"]] == ["new.txt"]
+    assert "New document content." in gemini.prompt
+    assert "First document content." not in gemini.prompt
+
+
 def test_rag_reports_no_uploaded_sources(tmp_path):
     class FakeGemini:
         def embed(self, text, task_type):
@@ -120,8 +182,8 @@ def test_retrieval_scopes_are_separate(tmp_path):
 
 def test_academy_ingestion_drops_unconfirmed_lines(tmp_path):
     class FakeGemini:
-        def embed(self, text, task_type):
-            return [1.0, 0.0]
+        def embed_many(self, texts, task_type):
+            return [[1.0, 0.0] for _ in texts]
 
     store = StudyStore(tmp_path / "study.sqlite3")
     rag = StudyRAG(store, FakeGemini())
@@ -135,6 +197,33 @@ def test_academy_ingestion_drops_unconfirmed_lines(tmp_path):
     assert "online" in saved[0]["text"]
     assert "[FILL IN]" not in saved[0]["text"]
     assert "[CONFIRM]" not in saved[0]["text"]
+
+
+def test_ingest_batches_embeddings_and_reports_progress(tmp_path):
+    class FakeGemini:
+        def __init__(self):
+            self.batches = []
+
+        def embed_many(self, texts, task_type):
+            self.batches.append(texts)
+            return [[1.0, 0.0] for _ in texts]
+
+    gemini = FakeGemini()
+    store = StudyStore(tmp_path / "study.sqlite3")
+    progress = []
+    rag = StudyRAG(store, gemini)
+
+    result = rag.ingest(
+        "large.txt",
+        ("lesson notes " * 5000).encode(),
+        progress_callback=lambda completed, total: progress.append((completed, total)),
+    )
+
+    assert len(gemini.batches) > 1
+    assert all(len(batch) <= EMBEDDING_BATCH_SIZE for batch in gemini.batches)
+    assert progress[0] == (0, result["chunk_count"])
+    assert progress[-1] == (result["chunk_count"], result["chunk_count"])
+    assert sum(map(len, gemini.batches)) == result["chunk_count"]
 
 
 def test_bundled_academy_source_contains_confirmed_course_information():

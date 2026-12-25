@@ -324,16 +324,23 @@ with st.sidebar:
         type="primary",
         disabled=rag is None,
     ):
+        progress_bar = st.progress(0, text="Preparing document...")
         try:
             with st.spinner("Extracting text and creating Gemini embeddings..."):
                 result = rag.ingest(
                     uploaded_file.name,
                     uploaded_file.getvalue(),
                     scope=upload_scope,
+                    progress_callback=lambda completed, total: progress_bar.progress(
+                        completed / total,
+                        text=f"Creating embeddings: {completed}/{total} chunks",
+                    ),
                 )
             st.success(
                 f"Indexed {result['chunk_count']} chunks from {uploaded_file.name}."
             )
+            if upload_scope == "student":
+                st.session_state["selected_study_document_id"] = result["document_id"]
             st.session_state["chat_space"] = (
                 "About Raphia Academy"
                 if upload_scope == "academy"
@@ -341,6 +348,8 @@ with st.sidebar:
             )
         except (GeminiAPIError, ValueError) as exc:
             st.error(str(exc))
+        finally:
+            progress_bar.empty()
 
     st.subheader("Indexed documents")
     documents = store.list_documents()
@@ -379,6 +388,31 @@ academy_documents = (
 student_documents = (
     scope_documents if scope == "student" else store.list_documents(scope="student")
 )
+selected_study_document_id = None
+if scope == "student":
+    student_document_ids = [document["id"] for document in student_documents]
+    if st.session_state.get("selected_study_document_id") not in student_document_ids:
+        st.session_state["selected_study_document_id"] = (
+            student_document_ids[0] if student_document_ids else None
+        )
+    if student_documents:
+        documents_by_id = {document["id"]: document for document in student_documents}
+        selected_study_document_id = st.selectbox(
+            "Study source",
+            options=[None, *student_document_ids],
+            format_func=lambda document_id: (
+                "All study materials"
+                if document_id is None
+                else documents_by_id[document_id]["filename"]
+            ),
+            key="selected_study_document_id",
+        )
+        st.caption(
+            "New uploads are selected automatically. Choose All study materials "
+            "to search across every uploaded file."
+        )
+    else:
+        st.session_state["selected_study_document_id"] = None
 if scope == "academy" and not scope_documents:
     if student_documents:
         st.info(
@@ -414,7 +448,10 @@ elif scope == "student" and academy_documents:
         args=("About Raphia Academy",),
     )
 
-messages = st.session_state.messages_by_scope[scope]
+message_scope = scope
+if scope == "student":
+    message_scope = f"student:{selected_study_document_id or 'all'}"
+messages = st.session_state.messages_by_scope.setdefault(message_scope, [])
 for message in messages:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
@@ -498,6 +535,9 @@ if question:
                     question,
                     scope=scope,
                     history=messages[:-1],
+                    document_id=(
+                        selected_study_document_id if scope == "student" else None
+                    ),
                 )
             st.markdown(answer["answer"])
             if answer["sources"]:

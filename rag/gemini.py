@@ -12,6 +12,9 @@ from rag.config import (
 )
 
 
+EMBEDDING_BATCH_SIZE = 20
+
+
 class GeminiAPIError(RuntimeError):
     pass
 
@@ -76,6 +79,46 @@ class GeminiClient:
         if not isinstance(vector, list) or not vector:
             raise GeminiAPIError("Gemini returned an empty embedding.")
         return [float(value) for value in vector]
+
+    def embed_many(self, texts: list[str], task_type: str) -> list[list[float]]:
+        if task_type not in {"RETRIEVAL_DOCUMENT", "RETRIEVAL_QUERY"}:
+            raise ValueError("Unsupported Gemini embedding task type.")
+        if len(texts) > EMBEDDING_BATCH_SIZE:
+            raise ValueError(
+                f"Gemini embedding batches support at most {EMBEDDING_BATCH_SIZE} texts."
+            )
+        if not texts:
+            return []
+
+        model = quote(self.embedding_model, safe="-")
+        response = self._post(
+            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:batchEmbedContents",
+            {
+                "requests": [
+                    {
+                        "model": f"models/{self.embedding_model}",
+                        "content": {"parts": [{"text": text}]},
+                        "taskType": task_type,
+                        "outputDimensionality": 768,
+                    }
+                    for text in texts
+                ]
+            },
+        )
+        self._raise_for_status(response)
+        try:
+            embeddings = response.json()["embeddings"]
+            if not isinstance(embeddings, list) or len(embeddings) != len(texts):
+                raise TypeError
+            vectors = []
+            for embedding in embeddings:
+                values = embedding["values"]
+                if not isinstance(values, list) or not values:
+                    raise TypeError
+                vectors.append([float(value) for value in values])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise GeminiAPIError("Gemini returned an invalid embedding response.") from exc
+        return vectors
 
     def generate(self, prompt: str, scope: str = "student") -> str:
         if scope == "academy":

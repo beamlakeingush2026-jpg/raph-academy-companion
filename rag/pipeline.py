@@ -1,7 +1,8 @@
 import re
+from collections.abc import Callable
 
 from rag.chunking import chunk_pages
-from rag.gemini import GeminiClient
+from rag.gemini import EMBEDDING_BATCH_SIZE, GeminiAPIError, GeminiClient
 from rag.parsing import extract_pages
 from rag.store import StudyStore
 
@@ -11,7 +12,13 @@ class StudyRAG:
         self.store = store
         self.gemini = gemini
 
-    def ingest(self, filename: str, content: bytes, scope: str = "student") -> dict:
+    def ingest(
+        self,
+        filename: str,
+        content: bytes,
+        scope: str = "student",
+        progress_callback: Callable[[int, int], None] | None = None,
+    ) -> dict:
         if scope not in {"academy", "student"}:
             raise ValueError("Document scope must be 'academy' or 'student'.")
         pages = extract_pages(filename, content)
@@ -31,13 +38,23 @@ class StudyRAG:
         if not chunks:
             raise ValueError("No readable text was found in that file.")
         embedded_chunks = []
-        for chunk in chunks:
-            embedded_chunks.append({
-                **chunk,
-                "embedding": self.gemini.embed(
-                    chunk["text"], task_type="RETRIEVAL_DOCUMENT"
-                ),
-            })
+        total_chunks = len(chunks)
+        if progress_callback:
+            progress_callback(0, total_chunks)
+        for start in range(0, total_chunks, EMBEDDING_BATCH_SIZE):
+            batch = chunks[start : start + EMBEDDING_BATCH_SIZE]
+            embeddings = self.gemini.embed_many(
+                [chunk["text"] for chunk in batch],
+                task_type="RETRIEVAL_DOCUMENT",
+            )
+            if len(embeddings) != len(batch):
+                raise GeminiAPIError("Gemini returned an incomplete embedding batch.")
+            embedded_chunks.extend(
+                {**chunk, "embedding": embedding}
+                for chunk, embedding in zip(batch, embeddings)
+            )
+            if progress_callback:
+                progress_callback(start + len(batch), total_chunks)
         document_id = self.store.add_document(filename, embedded_chunks, scope=scope)
         return {"document_id": document_id, "chunk_count": len(embedded_chunks)}
 
@@ -47,6 +64,7 @@ class StudyRAG:
         scope: str = "student",
         history: list[dict] | None = None,
         limit: int = 5,
+        document_id: str | None = None,
     ) -> dict:
         if scope not in {"academy", "student"}:
             raise ValueError("Search scope must be 'academy' or 'student'.")
@@ -58,7 +76,12 @@ class StudyRAG:
         query_embedding = self.gemini.embed(
             question, task_type="RETRIEVAL_QUERY"
         )
-        sources = self.store.search(query_embedding, scope=scope, limit=limit)
+        sources = self.store.search(
+            query_embedding,
+            scope=scope,
+            limit=limit,
+            document_id=document_id,
+        )
         if not sources or sources[0]["score"] < 0.25:
             return self._missing_source_response(scope)
 

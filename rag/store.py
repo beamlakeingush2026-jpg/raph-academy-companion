@@ -93,7 +93,7 @@ class StudyStore:
                     raise ValueError("Document scope must be 'academy' or 'student'.")
                 query += " WHERE d.scope=?"
                 parameters = (scope,)
-            query += " GROUP BY d.id ORDER BY d.created_at DESC"
+            query += " GROUP BY d.id ORDER BY d.created_at DESC, d.rowid DESC"
             rows = db.execute(query, parameters).fetchall()
         return [dict(row) for row in rows]
 
@@ -111,21 +111,27 @@ class StudyStore:
         return cursor.rowcount > 0
 
     def search(
-        self, query_embedding: list[float], scope: str, limit: int = 5
+        self,
+        query_embedding: list[float],
+        scope: str,
+        limit: int = 5,
+        document_id: str | None = None,
     ) -> list[dict]:
         if limit < 1:
             raise ValueError("limit must be positive.")
         if scope not in {"academy", "student"}:
             raise ValueError("Document scope must be 'academy' or 'student'.")
-        with self._connect() as db:
-            rows = db.execute(
-                """
+        query = """
                 SELECT c.content, c.page, c.embedding, d.filename, d.scope
                 FROM chunks c JOIN documents d ON d.id = c.document_id
                 WHERE d.scope=?
-                """,
-                (scope,),
-            ).fetchall()
+            """
+        parameters = [scope]
+        if document_id is not None:
+            query += " AND d.id=?"
+            parameters.append(document_id)
+        with self._connect() as db:
+            rows = db.execute(query, parameters).fetchall()
 
         ranked = []
         for row in rows:
