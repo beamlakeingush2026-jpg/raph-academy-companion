@@ -272,28 +272,55 @@ if "messages_by_scope" not in st.session_state:
 
 with st.sidebar:
     st.markdown("## Knowledge library")
-    st.caption("Separate spaces for Academy facts and personal study files.")
-    upload_scope_label = st.radio(
-        "Add document to",
-        ["Official Academy knowledge", "My study materials"],
-    )
-    upload_scope = (
-        "academy"
-        if upload_scope_label == "Official Academy knowledge"
-        else "student"
+    st.caption(
+        "Official Academy information is included with the app. Upload only your "
+        "own study materials."
     )
     st.caption(
-        "Documents are visible only in their matching chat space. After indexing, "
-        "the chat switches to that space."
+        "Academy information and your personal study files are kept separate."
     )
     bundled_source_loaded = any(
         document["filename"] == ACADEMY_KB_PATH.name
         for document in store.list_documents(scope="academy")
     )
-    if upload_scope == "academy" and not bundled_source_loaded:
-        st.caption("The bundled official Academy source is ready to index.")
+    if (
+        not bundled_source_loaded
+        and rag is not None
+        and not st.session_state.get("academy_auto_load_attempted", False)
+    ):
+        st.session_state["academy_auto_load_attempted"] = True
+        try:
+            with st.spinner("Preparing official Academy information..."):
+                result = rag.ingest(
+                    ACADEMY_KB_PATH.name,
+                    ACADEMY_KB_PATH.read_bytes(),
+                    scope="academy",
+                )
+            st.success(
+                f"Official Academy information is ready "
+                f"({result['chunk_count']} sections)."
+            )
+            st.rerun()
+        except (GeminiAPIError, OSError, ValueError) as exc:
+            st.error(f"Could not prepare the bundled Academy source: {exc}")
+
+    bundled_source_loaded = any(
+        document["filename"] == ACADEMY_KB_PATH.name
+        for document in store.list_documents(scope="academy")
+    )
+    if not bundled_source_loaded:
+        if rag is None:
+            st.caption(
+                "The bundled Academy source will be prepared automatically after "
+                "GEMINI_API_KEY is configured."
+            )
+        else:
+            st.caption(
+                "The bundled Academy source could not be prepared automatically. "
+                "You can retry below."
+            )
         if st.button(
-            "Load official Academy knowledge",
+            "Retry Academy setup",
             type="primary",
             disabled=rag is None,
         ):
@@ -312,11 +339,11 @@ with st.sidebar:
                 st.error(f"Could not load the bundled Academy source: {exc}")
 
     uploaded_file = st.file_uploader(
-        "Upload a source",
+        "Upload your course material",
         type=["pdf", "docx", "pptx", "txt"],
         help=(
-            "Official Academy files and personal course files are indexed separately "
-            "in local SQLite."
+            "Your files are indexed in local SQLite and kept separate from official "
+            "Academy information."
         ),
     )
     if uploaded_file and st.button(
@@ -330,7 +357,7 @@ with st.sidebar:
                 result = rag.ingest(
                     uploaded_file.name,
                     uploaded_file.getvalue(),
-                    scope=upload_scope,
+                    scope="student",
                     progress_callback=lambda completed, total: progress_bar.progress(
                         completed / total,
                         text=f"Creating embeddings: {completed}/{total} chunks",
@@ -339,13 +366,8 @@ with st.sidebar:
             st.success(
                 f"Indexed {result['chunk_count']} chunks from {uploaded_file.name}."
             )
-            if upload_scope == "student":
-                st.session_state["selected_study_document_id"] = result["document_id"]
-            st.session_state["chat_space"] = (
-                "About Raphia Academy"
-                if upload_scope == "academy"
-                else "My course materials"
-            )
+            st.session_state["selected_study_document_id"] = result["document_id"]
+            st.session_state["chat_space"] = "My course materials"
         except (GeminiAPIError, ValueError) as exc:
             st.error(str(exc))
         finally:
@@ -361,7 +383,13 @@ with st.sidebar:
         left.write(
             f"**{kind}:** {document['filename']} · {document['chunk_count']} chunks"
         )
-        if right.button("Remove", key=f"delete-{document['id']}"):
+        is_bundled_academy_source = (
+            document["scope"] == "academy"
+            and document["filename"] == ACADEMY_KB_PATH.name
+        )
+        if not is_bundled_academy_source and right.button(
+            "Remove", key=f"delete-{document['id']}"
+        ):
             store.delete_document(document["id"], scope=document["scope"])
             st.rerun()
 
@@ -420,8 +448,8 @@ if scope == "academy" and not scope_documents:
         )
     else:
         st.info(
-            "The bundled official Academy source is not indexed yet. Load it under "
-            "**Official Academy knowledge** in the sidebar before asking Academy questions."
+            "The bundled official Academy information is being prepared. Configure "
+            "GEMINI_API_KEY to enable automatic setup, then reload the app."
         )
 elif scope == "academy":
     st.caption("Answers in this space are grounded in official Academy information.")
